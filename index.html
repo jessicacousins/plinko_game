@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plinko Game</title>
+    <style>
+      :root {
+        --page-gap: clamp(8px, 2.2vmin, 16px);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(135deg, #e8f5e8 0%, #e1f2f7 100%);
+        font-family: "Arial", sans-serif;
+        display: grid;
+        grid-template-rows: auto 1fr auto auto;
+        align-items: center;
+        justify-items: center;
+        gap: var(--page-gap);
+        min-height: 100svh;
+        overflow: hidden;
+        padding: clamp(6px, 1.2vmin, 12px);
+      }
+
+      h1 {
+        color: #2d5a87;
+        margin: 0;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        font-size: clamp(20px, 4.5vw, 36px);
+        text-align: center;
+        line-height: 1.15;
+      }
+
+      .board-area {
+        width: 100%;
+        max-width: 900px;
+        display: grid;
+        place-items: center;
+      }
+
+      .game-container {
+        background: linear-gradient(180deg, #a8d8ea 0%, #7fb3d3 100%);
+        border-radius: 20px;
+        padding: clamp(10px, 2vmin, 20px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        border: 3px solid #5a9fd4;
+      }
+
+      .game-board {
+        position: relative;
+        width: 600px;
+        height: calc(600px * 7 / 6);
+        aspect-ratio: 6 / 7;
+        background: linear-gradient(180deg, #d4f1f4 0%, #b8e6b8 100%);
+        border-radius: 15px;
+        border: 2px solid #4a90b8;
+        overflow: hidden;
+      }
+
+      .peg {
+        position: absolute;
+        width: 2%;
+        height: 2%;
+        min-width: 8px;
+        min-height: 8px;
+        max-width: 12px;
+        max-height: 12px;
+        background: radial-gradient(circle, #3e7b91 0%, #2d5a73 100%);
+        border-radius: 50%;
+        border: 1px solid #1e4a5f;
+        box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        transition: transform 0.1s ease;
+      }
+
+      .ball {
+        position: absolute;
+        width: 3.3%;
+        height: 3.3%;
+        min-width: 16px;
+        min-height: 16px;
+        max-width: 20px;
+        max-height: 20px;
+        background: radial-gradient(circle at 30% 30%, #ff6b6b, #ee5a52);
+        border-radius: 50%;
+        border: 2px solid #d63447;
+        box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+        z-index: 10;
+      }
+
+      .slots {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        height: 11.5%;
+        display: flex;
+      }
+
+      .slot {
+        flex: 1;
+        background: linear-gradient(180deg, #5a9fd4 0%, #3e7b91 100%);
+        border: 2px solid #2d5a73;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: clamp(11px, 2.2vw, 18px);
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        transition: all 0.3s ease;
+        user-select: none;
+        white-space: nowrap;
+      }
+      .slot:nth-child(odd) {
+        background: linear-gradient(180deg, #7fb3d3 0%, #5a9fd4 100%);
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: clamp(6px, 1.6vmin, 14px);
+        width: 100%;
+        padding: 0 var(--page-gap);
+      }
+
+      button {
+        background: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+        border: none;
+        color: white;
+        padding: clamp(10px, 2.2vmin, 12px) clamp(16px, 4vmin, 30px);
+        font-size: clamp(14px, 3.5vw, 18px);
+        border-radius: 25px;
+        cursor: pointer;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        transition: transform 0.2s ease;
+        min-width: 120px;
+      }
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3);
+      }
+      button:active {
+        transform: translateY(0);
+      }
+
+      .score {
+        font-size: clamp(16px, 4.2vw, 24px);
+        color: #2d5a87;
+        font-weight: bold;
+        text-align: center;
+        margin: 0 0 var(--page-gap);
+      }
+
+      .drop-zone {
+        position: absolute;
+        top: 1.4%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 5%;
+        height: 4.3%;
+        min-width: 24px;
+        min-height: 24px;
+        max-width: 30px;
+        max-height: 30px;
+        background: rgba(255, 255, 255, 0.3);
+        border: 2px dashed #4a90b8;
+        border-radius: 50%;
+      }
+
+      @media (max-width: 420px) {
+        .board-area {
+          max-width: 100%;
+        }
+        button {
+          min-width: 100px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🎯 Plinko Game</h1>
+
+    <div class="board-area">
+      <div class="game-container">
+        <div class="game-board" id="gameBoard">
+          <div class="drop-zone"></div>
+          <div class="slots" id="slots">
+            <div class="slot">100</div>
+            <div class="slot">50</div>
+            <div class="slot">200</div>
+            <div class="slot">10</div>
+            <div class="slot">500</div>
+            <div class="slot">10</div>
+            <div class="slot">200</div>
+            <div class="slot">50</div>
+            <div class="slot">100</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button onclick="dropBall()">Drop Ball</button>
+      <button onclick="resetGame()">Reset Score</button>
+    </div>
+
+    <div class="score">Score: <span id="score">0</span></div>
+
+    <script>
+      const BOARD_AR = 6 / 7;
+      let score = 0;
+      let ballDropping = false;
+      let gameBoard, scoreElement, boardRect;
+      let pegs = [];
+
+      function sizeBoardToViewport() {
+        const boardArea = document.querySelector(".board-area");
+        const board = document.getElementById("gameBoard");
+
+        const availW = Math.min(boardArea.clientWidth, 900);
+        const bodyStyles = getComputedStyle(document.body);
+        const gap = parseFloat(bodyStyles.getPropertyValue("--page-gap")) || 12;
+
+        const titleH = document.querySelector("h1").offsetHeight;
+        const controlsH = document.querySelector(".controls").offsetHeight;
+        const scoreH = document.querySelector(".score").offsetHeight;
+
+        const verticalChrome = titleH + controlsH + scoreH + gap * 3 + 16;
+
+        const availH = Math.max(120, window.innerHeight - verticalChrome);
+
+        const widthByHeight = availH * BOARD_AR;
+        const targetW = Math.max(260, Math.min(availW, widthByHeight));
+        const targetH = Math.round(targetW / BOARD_AR);
+
+        board.style.width = Math.round(targetW) + "px";
+        board.style.height = targetH + "px";
+      }
+
+      function initializeGame() {
+        gameBoard = document.getElementById("gameBoard");
+        scoreElement = document.getElementById("score");
+
+        sizeBoardToViewport();
+        boardRect = gameBoard.getBoundingClientRect();
+
+        gameBoard.querySelectorAll(".peg").forEach((p) => p.remove());
+
+        createPegs();
+      }
+
+      const pegRows = 12;
+      const pegsPerRow = [1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4];
+
+      function createPegs() {
+        pegs = [];
+        const boardWidth = boardRect.width;
+        const boardHeight = boardRect.height;
+        let currentY = boardHeight * 0.11;
+
+        for (let row = 0; row < pegRows; row++) {
+          const numPegs = pegsPerRow[row];
+          const rowWidth = boardWidth * 0.83;
+          const spacing = rowWidth / (numPegs + 1);
+
+          for (let col = 0; col < numPegs; col++) {
+            const peg = document.createElement("div");
+            peg.className = "peg";
+            const x = boardWidth * 0.085 + spacing * (col + 1);
+            const y = currentY;
+            peg.style.left = x + "px";
+            peg.style.top = y + "px";
+            gameBoard.appendChild(peg);
+
+            const pegSize = Math.min(Math.max(boardWidth * 0.02, 8), 12);
+            pegs.push({ x: x + pegSize / 2, y: y + pegSize / 2, element: peg });
+          }
+          currentY += boardHeight * 0.064;
+        }
+      }
+
+      function dropBall() {
+        if (ballDropping) return;
+        ballDropping = true;
+
+        boardRect = gameBoard.getBoundingClientRect();
+
+        const ball = document.createElement("div");
+        ball.className = "ball";
+        gameBoard.appendChild(ball);
+
+        let x = boardRect.width / 2;
+        let y = boardRect.height * 0.057;
+        let velocityX = (Math.random() - 0.5) * boardRect.width * 0.003;
+        let velocityY = 0;
+        const gravity = boardRect.height * 0.0007;
+        const bounce = 0.7;
+
+        const ballSize = Math.min(Math.max(boardRect.width * 0.033, 16), 20);
+        const pegSize = Math.min(Math.max(boardRect.width * 0.02, 8), 12);
+
+        function animate() {
+          velocityY += gravity;
+          x += velocityX;
+          y += velocityY;
+
+          pegs.forEach((peg) => {
+            const dx = x - peg.x;
+            const dy = y - peg.y;
+            const distance = Math.hypot(dx, dy);
+            const collisionDistance = ballSize / 2 + pegSize / 2 + 2;
+
+            if (distance < collisionDistance) {
+              const angle = Math.atan2(dy, dx);
+              const bounceStrength = boardRect.width * 0.005;
+              velocityX =
+                Math.cos(angle) * bounceStrength +
+                (Math.random() - 0.5) * bounceStrength * 0.7;
+              velocityY = Math.sin(angle) * bounceStrength;
+
+              x = peg.x + Math.cos(angle) * collisionDistance;
+              y = peg.y + Math.sin(angle) * collisionDistance;
+
+              peg.element.style.transform = "scale(1.2)";
+              setTimeout(() => {
+                peg.element.style.transform = "scale(1)";
+              }, 100);
+            }
+          });
+
+          const ballRadius = ballSize / 2;
+          if (x < ballRadius) {
+            x = ballRadius;
+            velocityX *= -bounce;
+          } else if (x > boardRect.width - ballRadius) {
+            x = boardRect.width - ballRadius;
+            velocityX *= -bounce;
+          }
+
+          if (y > boardRect.height * 0.87) {
+            const slotWidth = boardRect.width / 9;
+            const slotIndex = Math.max(
+              0,
+              Math.min(8, Math.floor(x / slotWidth))
+            );
+            const slotValues = [100, 50, 200, 10, 500, 10, 200, 50, 100];
+            const points = slotValues[slotIndex];
+
+            score += points;
+            scoreElement.textContent = score;
+
+            const slots = document.querySelectorAll(".slot");
+            if (slots[slotIndex]) {
+              slots[slotIndex].style.background =
+                "linear-gradient(180deg, #ffd93d 0%, #ff9500 100%)";
+              slots[slotIndex].style.transform = "scale(1.05)";
+              setTimeout(() => {
+                if (slotIndex % 2 === 0) {
+                  slots[slotIndex].style.background =
+                    "linear-gradient(180deg, #7fb3d3 0%, #5a9fd4 100%)";
+                } else {
+                  slots[slotIndex].style.background =
+                    "linear-gradient(180deg, #5a9fd4 0%, #3e7b91 100%)";
+                }
+                slots[slotIndex].style.transform = "scale(1)";
+              }, 500);
+            }
+
+            gameBoard.removeChild(ball);
+            ballDropping = false;
+            return;
+          }
+
+          ball.style.left = x - ballSize / 2 + "px";
+          ball.style.top = y - ballSize / 2 + "px";
+          requestAnimationFrame(animate);
+        }
+        animate();
+      }
+
+      function resetGame() {
+        score = 0;
+        scoreElement.textContent = score;
+      }
+
+      function handleResize() {
+        l;
+        sizeBoardToViewport();
+        if (!ballDropping) {
+          boardRect = gameBoard.getBoundingClientRect();
+          gameBoard.querySelectorAll(".peg").forEach((p) => p.remove());
+          createPegs();
+        }
+      }
+
+      window.addEventListener("load", () => {
+        initializeGame();
+
+        setTimeout(handleResize, 60);
+      });
+
+      const ro = new ResizeObserver(() => handleResize());
+      window.addEventListener("DOMContentLoaded", () => {
+        const area = document.querySelector(".board-area");
+        if (area) ro.observe(area);
+      });
+      window.addEventListener("orientationchange", handleResize);
+      window.addEventListener("resize", handleResize);
+    </script>
+  </body>
+</html>
